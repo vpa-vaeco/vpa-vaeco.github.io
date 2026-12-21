@@ -3,9 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <title>VPA VAECO Check &amp; Downtime request</title>
+    <title>Quản Lý Dữ Liệu Tàu Bay Dừng</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
         body {
@@ -26,7 +24,6 @@
 </head>
 <body class="text-slate-800 min-h-screen flex flex-col">
 
-    <!-- Thông báo nổi (Toast) -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
 
     <!-- MÀN HÌNH ĐĂNG NHẬP -->
@@ -38,8 +35,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
                     </svg>
                 </div>
-                <h1 class="text-xl sm:text-2xl font-bold text-slate-900">VPA VAECO Check &amp; Downtime request</h1>
-                <p class="text-sm text-slate-500 mt-1">Hệ thống theo dõi yêu cầu bảo dưỡng &amp; dừng tàu</p>
+                <h1 class="text-2xl font-bold text-slate-900">Aviation Ops Log</h1>
+                <p class="text-sm text-slate-500 mt-1">Hệ thống theo dõi tàu bay dừng (Cloud Sync)</p>
                 <div id="loading-badge" class="mt-2 inline-flex items-center gap-1.5 text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full border border-slate-200">
                     <span class="w-2 h-2 rounded-full bg-slate-400"></span>
                     <span>Sẵn sàng đăng nhập</span>
@@ -64,10 +61,10 @@
             </form>
 
             <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500">
-                <p class="font-semibold text-slate-600 mb-1">Tài khoản mặc định (khi chưa tải từ Sheets):</p>
+                <p class="font-semibold text-slate-600 mb-1">Tài khoản mặc định:</p>
                 <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
                     <div><span class="font-medium text-slate-800">Admin:</span> admin / 123456</div>
-                    <div><span class="font-medium text-slate-800">User:</span> tech01 / 123456</div>
+                    <div><span class="font-medium text-slate-800">User 1:</span> tech01 / 123456</div>
                 </div>
             </div>
         </div>
@@ -84,18 +81,18 @@
                         </svg>
                     </div>
                     <div>
-                        <h1 class="font-bold text-sm sm:text-lg leading-tight">VPA VAECO Check &amp; Downtime request</h1>
+                        <h1 class="font-bold text-base sm:text-lg leading-tight">Quản Lý Tàu Bay Dừng</h1>
                         <div class="flex items-center gap-1.5 text-xs text-slate-300">
                             <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                            <span id="cloud-status-text">Google Cloud: Sẵn sàng</span>
+                            <span id="cloud-status-text">Google Cloud: Đã kết nối</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-3">
-                    <div class="text-right">
-                        <div id="current-user-name" class="text-xs sm:text-sm font-semibold text-white">User</div>
-                        <div id="current-user-role" class="text-[11px] text-blue-300 font-mono">Role</div>
+                    <div class="text-right hidden sm:block">
+                        <div id="current-user-name" class="text-sm font-semibold text-white">User</div>
+                        <div id="current-user-role" class="text-xs text-blue-300">Role</div>
                     </div>
                     <button id="btn-logout" class="bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-slate-700">
                         Đăng xuất
@@ -103,95 +100,61 @@
                 </div>
             </div>
 
-            <!-- Thanh điều hướng Tab -->
             <nav class="bg-white text-slate-600 border-b border-slate-200">
                 <div class="max-w-7xl mx-auto px-2 sm:px-4 flex overflow-x-auto">
                     <button onclick="switchTab('data')" id="tab-btn-data" class="tab-active px-4 py-3 text-sm whitespace-nowrap transition">
-                        Dữ Liệu Downtime
+                        Dữ Liệu Tàu Bay
                     </button>
                     <button onclick="switchTab('audit')" id="tab-btn-audit" class="px-4 py-3 text-sm whitespace-nowrap flex items-center gap-1.5 transition hover:text-slate-900">
                         <span>Lịch Sử Tracking</span>
                         <span id="audit-badge" class="bg-slate-200 text-slate-700 text-xs px-1.5 py-0.5 rounded-full">0</span>
                     </button>
-                    <!-- Chỉ hiển thị cho ADMIN -->
                     <button onclick="switchTab('users')" id="tab-btn-users" class="hidden px-4 py-3 text-sm whitespace-nowrap transition hover:text-slate-900">
-                        Quản Lý User (Admin)
+                        Cấp Tài Khoản
                     </button>
                 </div>
             </nav>
         </header>
 
         <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6">
-            <!-- TAB 1: DỮ LIỆU DOWNTIME -->
+            <!-- TAB 1: DỮ LIỆU TÀU BAY -->
             <div id="tab-data" class="space-y-6">
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
                     <div class="flex items-center justify-between mb-4">
                         <h2 id="form-title" class="text-lg font-bold text-slate-800 flex items-center gap-2">
                             <span class="w-2 h-6 bg-blue-600 rounded-full"></span>
-                            <span>Nhập Bản Ghi Downtime Mới</span>
+                            <span>Nhập Dữ Liệu Tàu Bay Dừng Mới</span>
                         </h2>
                         <button type="button" id="btn-cancel-edit" onclick="resetForm()" class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-medium">
                             Hủy sửa
                         </button>
                     </div>
 
-                    <form id="aircraft-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <form id="aircraft-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
                         <input type="hidden" id="record-id">
-
-                        <!-- 1. Downtime [dd/mm/yyyy] -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">1. Downtime (dd/mm/yyyy) *</label>
-                            <input type="date" id="field-downtime" required
-                                class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">1. Ngày máy bay dừng *</label>
+                            <input type="date" id="field-stop-date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
-
-                        <!-- 2. Tên số hiệu máy bay [free text] -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">2. Tên số hiệu máy bay *</label>
-                            <input type="text" id="field-aircraft-reg" required placeholder="VD: VN-A868"
-                                class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">2. Số đăng ký tàu bay *</label>
+                            <input type="text" id="field-reg-number" required placeholder="VD: VN-A868" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none uppercase font-mono">
                         </div>
-
-                        <!-- 3. Mã sân bay [free text] -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">3. Mã sân bay *</label>
-                            <input type="text" id="field-airport-code" required placeholder="VD: HAN / SGN / DAD"
-                                class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">3. Sân bay 1 *</label>
+                            <input type="text" id="field-airport-1" required placeholder="VD: HAN / VVNB" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none uppercase">
                         </div>
-
-                        <!-- 6. Chốt [Yes/No] -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">6. Chốt (Yes / No) *</label>
-                            <select id="field-confirmed" required
-                                class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white focus:ring-2 focus:ring-blue-500 outline-none font-semibold">
-                                <option value="No">No</option>
-                                <option value="Yes">Yes</option>
-                            </select>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">4. Sân bay 2</label>
+                            <input type="text" id="field-airport-2" placeholder="VD: SGN / VVTS" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none uppercase">
                         </div>
-
-                        <!-- 4. Yêu cầu bảo dưỡng [free text] -->
-                        <div class="sm:col-span-2">
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">4. Yêu cầu bảo dưỡng *</label>
-                            <textarea id="field-maint-req" rows="2" required placeholder="Nhập nội dung yêu cầu bảo dưỡng..."
-                                class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
-                        </div>
-
-                        <!-- 5. VAECO phản hồi [free text] -->
-                        <div class="sm:col-span-2">
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">5. VAECO phản hồi</label>
-                            <textarea id="field-vaeco-resp" rows="2" placeholder="Nhập nội dung VAECO phản hồi..."
-                                class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none"></textarea>
-                        </div>
-
-                        <!-- 7. Ngày nhập liệu [dd/mm/yyyy] -->
                         <div>
-                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">7. Ngày nhập liệu (dd/mm/yyyy) *</label>
-                            <input type="date" id="field-entry-date" required
-                                class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none">
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">5. Ngày nhập liệu *</label>
+                            <input type="date" id="field-entry-date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none">
                         </div>
 
-                        <div class="sm:col-span-1 lg:col-span-3 flex flex-wrap items-end justify-between gap-3 pt-2">
-                            <span class="text-xs text-slate-500 pb-2">Tài khoản đang thao tác: <strong id="form-user-indicator" class="text-blue-600"></strong></span>
+                        <div class="sm:col-span-2 lg:col-span-5 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                            <span class="text-xs text-slate-500">User thao tác: <strong id="form-user-indicator" class="text-blue-600"></strong></span>
                             <button type="submit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-lg shadow-sm transition">
                                 <span id="btn-submit-text">Lưu Lên Google Sheets</span>
                             </button>
@@ -199,17 +162,10 @@
                     </form>
                 </div>
 
-                <!-- Thanh tìm kiếm, Lọc & Xuất CSV -->
+                <!-- Thanh tìm kiếm & CSV -->
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-                    <div class="flex flex-col sm:flex-row gap-2 flex-grow">
-                        <input type="text" id="search-input" onkeyup="renderTable()" placeholder="Tìm số hiệu tàu bay, mã sân bay, nội dung..."
-                            class="flex-grow max-w-md px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
-                        <select id="filter-confirmed" onchange="renderTable()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none">
-                            <option value="ALL">Tất cả trạng thái Chốt</option>
-                            <option value="Yes">Chốt: Yes</option>
-                            <option value="No">Chốt: No</option>
-                        </select>
-                    </div>
+                    <input type="text" id="search-input" onkeyup="renderTable()" placeholder="Tìm theo số đăng ký, sân bay, người nhập..."
+                        class="flex-grow max-w-md px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
 
                     <div class="flex flex-wrap items-center gap-2">
                         <button onclick="fetchFromGoogleSheets(true)" class="flex-1 sm:flex-none bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-lg text-sm font-medium border border-slate-300">
@@ -227,22 +183,20 @@
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
-                                    <th class="py-3.5 px-4 whitespace-nowrap">Downtime</th>
-                                    <th class="py-3.5 px-4 whitespace-nowrap">Số Hiệu Máy Bay</th>
-                                    <th class="py-3.5 px-4 whitespace-nowrap">Mã Sân Bay</th>
-                                    <th class="py-3.5 px-4 min-w-[200px]">Yêu Cầu Bảo Dưỡng</th>
-                                    <th class="py-3.5 px-4 min-w-[200px]">VAECO Phản Hồi</th>
-                                    <th class="py-3.5 px-4 whitespace-nowrap text-center">Chốt</th>
-                                    <th class="py-3.5 px-4 whitespace-nowrap">Ngày Nhập Liệu</th>
-                                    <th class="py-3.5 px-4 whitespace-nowrap">Cập Nhật Cuối</th>
-                                    <th class="py-3.5 px-4 text-right whitespace-nowrap">Thao Tác</th>
+                                    <th class="py-3.5 px-4">Ngày Tàu Bay Dừng</th>
+                                    <th class="py-3.5 px-4">Số Đăng Ký</th>
+                                    <th class="py-3.5 px-4">Sân Bay 1</th>
+                                    <th class="py-3.5 px-4">Sân Bay 2</th>
+                                    <th class="py-3.5 px-4">Ngày Nhập Liệu</th>
+                                    <th class="py-3.5 px-4">Cập Nhật Cuối</th>
+                                    <th class="py-3.5 px-4 text-right">Thao Tác</th>
                                 </tr>
                             </thead>
                             <tbody id="records-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
                         </table>
                     </div>
                     <div id="empty-state" class="hidden p-8 text-center text-slate-500">
-                        Chưa có bản ghi dữ liệu nào.
+                        Chưa có dữ liệu tàu bay dừng nào.
                     </div>
                 </div>
             </div>
@@ -252,8 +206,8 @@
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
                     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                         <div>
-                            <h2 class="text-lg font-bold text-slate-800">Nhật Ký Tracking Thay Đổi Dữ Liệu</h2>
-                            <p class="text-xs text-slate-500">Ghi nhận chi tiết từng trường dữ liệu bị thay đổi, tạo mới hoặc xóa bởi User.</p>
+                            <h2 class="text-lg font-bold text-slate-800">Nhật Ký Theo Dõi Thay Đổi (User Tracking)</h2>
+                            <p class="text-xs text-slate-500">Ghi nhận tự động mọi thao tác Thêm, Sửa, Xóa kèm tài khoản thực hiện.</p>
                         </div>
                         <button onclick="exportAuditCSV()" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-lg text-xs font-medium self-start sm:self-auto">
                             Tải Nhật Ký (CSV)
@@ -264,9 +218,9 @@
                             <thead>
                                 <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
                                     <th class="py-3 px-4">Thời Gian</th>
-                                    <th class="py-3 px-4">User Thực Hiện</th>
+                                    <th class="py-3 px-4">Tài Khoản</th>
                                     <th class="py-3 px-4">Hành Động</th>
-                                    <th class="py-3 px-4">Số Hiệu Tàu Bay</th>
+                                    <th class="py-3 px-4">Số Đăng Ký</th>
                                     <th class="py-3 px-4">Chi Tiết Thay Đổi</th>
                                 </tr>
                             </thead>
@@ -276,20 +230,16 @@
                 </div>
             </div>
 
-            <!-- TAB 3: QUẢN LÝ CẤP & XÓA USER (CHỈ DÀNH CHO ADMIN) -->
+            <!-- TAB 3: QUẢN LÝ CẤP TÀI KHOẢN (ADMIN) -->
             <div id="tab-users" class="hidden space-y-6">
                 <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
-                    <div class="mb-4">
-                        <h2 class="text-lg font-bold text-slate-800">Quản Trị Tài Khoản Người Dùng (Đặc Quyền Admin)</h2>
-                        <p class="text-xs text-slate-500">Chỉ tài khoản Admin mới có quyền tạo mới hoặc xóa User. Các User thường chỉ có quyền thao tác trên dữ liệu.</p>
-                    </div>
-
+                    <h2 class="text-lg font-bold text-slate-800 mb-4">Cấp User / Password Mới</h2>
                     <form id="create-user-form" class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
-                        <input type="text" id="new-username" required placeholder="Tên đăng nhập (User)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
-                        <input type="text" id="new-password" required placeholder="Mật khẩu (Password)" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
-                        <input type="text" id="new-fullname" required placeholder="Họ tên / Đơn vị" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <input type="text" id="new-username" required placeholder="Tên đăng nhập" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <input type="text" id="new-password" required placeholder="Mật khẩu" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <input type="text" id="new-fullname" required placeholder="Họ tên nhân viên" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
                         <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg text-sm">
-                            + Tạo User Mới
+                            + Cấp Tài Khoản
                         </button>
                     </form>
 
@@ -297,11 +247,11 @@
                         <table class="w-full text-left border-collapse">
                             <thead>
                                 <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
-                                    <th class="py-3 px-4">Username</th>
+                                    <th class="py-3 px-4">User</th>
                                     <th class="py-3 px-4">Password</th>
-                                    <th class="py-3 px-4">Họ Tên / Đơn Vị</th>
-                                    <th class="py-3 px-4">Phân Quyền</th>
-                                    <th class="py-3 px-4 text-right">Hành Động</th>
+                                    <th class="py-3 px-4">Họ Tên</th>
+                                    <th class="py-3 px-4">Vai Trò</th>
+                                    <th class="py-3 px-4 text-right">Xóa</th>
                                 </tr>
                             </thead>
                             <tbody id="users-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
@@ -315,24 +265,24 @@
     <!-- Modal xác nhận xóa -->
     <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
         <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl">
-            <h3 class="text-lg font-bold text-slate-900 mb-2">Xác nhận xóa</h3>
+            <h3 class="text-lg font-bold text-slate-900 mb-2">Xác nhận xóa dữ liệu</h3>
             <p id="confirm-modal-text" class="text-sm text-slate-600 mb-5"></p>
             <div class="flex justify-end gap-2">
                 <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700">Hủy</button>
-                <button id="confirm-modal-yes" class="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white">Xác Nhận Xóa</button>
+                <button id="confirm-modal-yes" class="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white">Xóa Dữ Liệu</button>
             </div>
         </div>
     </div>
 
     <script>
         // =========================================================================
-        // DÁN LINK WEB APP URL (ĐUÔI /exec) CỦA GOOGLE APPS SCRIPT VÀO GIỮA 2 DẤU NHÁY:
-        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxnuc7Tl7FQcWyM1kFJnn2OlG21UIl7_M7e-U-tKZL0qcZMXw_Vb50X2TtEVPjLphAB/exec";
+        // DÁN LINK WEB APP URL (ĐUÔI /exec) CỦA GOOGLE APPS SCRIPT VÀO GIỮA 2 DẤU NHÁY DƯỚI ĐÂY:
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxzy5-KhZ5BuHXJPIkzEjKOfZy6Yh5cDIFF6rLXCknUy6ruIqBY0iVW-AodbPb_Tcn8/exec";
         // =========================================================================
 
         let users = [
-            { username: 'admin', password: '123456', fullname: 'Quản Trị Viên Hệ Thống', role: 'ADMIN' },
-            { username: 'tech01', password: '123456', fullname: 'Nhân Viên Kỹ Thuật 01', role: 'USER' }
+            { username: 'admin', password: '123456', fullname: 'Quản Trị Viên', role: 'ADMIN' },
+            { username: 'tech01', password: '123456', fullname: 'Kỹ Thuật Viên 01', role: 'USER' }
         ];
         let records = [];
         let auditLogs = [];
@@ -348,34 +298,10 @@
             setTimeout(() => toast.remove(), 3000);
         }
 
-        function getTodayISO() {
-            const d = new Date();
-            const yyyy = d.getFullYear();
-            const mm = String(d.getMonth() + 1).padStart(2, '0');
-            const dd = String(d.getDate()).padStart(2, '0');
-            return `${yyyy}-${mm}-${dd}`;
-        }
+        function getTodayISO() { return new Date().toISOString().split('T')[0]; }
+        function getTimestamp() { return new Date().toLocaleString('vi-VN', { hour12: false }); }
 
-        function isoToDDMMYYYY(isoStr) {
-            if (!isoStr) return '';
-            if (isoStr.includes('/')) return isoStr;
-            const parts = isoStr.split('-');
-            if (parts.length !== 3) return isoStr;
-            return `${parts[2]}/${parts[1]}/${parts[0]}`;
-        }
-
-        function ddmmyyyyToISO(ddmmyyyyStr) {
-            if (!ddmmyyyyStr) return '';
-            if (ddmmyyyyStr.includes('-')) return ddmmyyyyStr;
-            const parts = ddmmyyyyStr.split('/');
-            if (parts.length !== 3) return '';
-            return `${parts[2]}-${parts[1]}-${parts[0]}`;
-        }
-
-        function getTimestamp() {
-            return new Date().toLocaleString('vi-VN', { hour12: false });
-        }
-
+        // Tải dữ liệu từ Google Sheets API (doGet)
         async function fetchFromGoogleSheets(manual = false) {
             if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("DAN_LINK")) return;
 
@@ -403,7 +329,7 @@
                     if (currentUser) {
                         renderTable();
                         renderAuditTable();
-                        if (currentUser.role === 'ADMIN') renderUsersTable();
+                        renderUsersTable();
                         document.getElementById('audit-badge').textContent = auditLogs.length;
                     }
                     if (manual) showToast('Đã tải dữ liệu mới nhất từ Google Sheets!');
@@ -415,6 +341,7 @@
             }
         }
 
+        // Gửi dữ liệu lên Google Sheets API (doPost)
         async function syncToGoogleSheets() {
             if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("DAN_LINK")) {
                 return showToast('Chưa gắn link Google Apps Script trong mã!', 'error');
@@ -458,21 +385,21 @@
                 document.getElementById('app-screen').classList.add('flex');
 
                 document.getElementById('current-user-name').textContent = `${found.fullname} (${found.username})`;
-                document.getElementById('current-user-role').textContent = found.role === 'ADMIN' ? 'QUYỀN: ADMIN' : 'QUYỀN: USER';
+                document.getElementById('current-user-role').textContent = found.role;
                 document.getElementById('form-user-indicator').textContent = found.username;
                 document.getElementById('field-entry-date').value = getTodayISO();
 
                 if (found.role === 'ADMIN') {
                     document.getElementById('tab-btn-users').classList.remove('hidden');
-                    renderUsersTable();
                 } else {
                     document.getElementById('tab-btn-users').classList.add('hidden');
                 }
 
                 renderTable();
                 renderAuditTable();
+                renderUsersTable();
                 document.getElementById('audit-badge').textContent = auditLogs.length;
-                showToast(`Đăng nhập thành công: ${found.fullname}`);
+                showToast(`Xin chào, ${found.fullname}!`);
             } else {
                 showToast('Sai tên đăng nhập hoặc mật khẩu!', 'error');
             }
@@ -480,20 +407,17 @@
 
         document.getElementById('btn-logout').addEventListener('click', function() {
             currentUser = null;
-            switchTab('data');
             document.getElementById('app-screen').classList.add('hidden');
             document.getElementById('app-screen').classList.remove('flex');
             document.getElementById('login-screen').classList.remove('hidden');
             document.getElementById('login-password').value = '';
         });
 
-        function logAudit(action, aircraftReg, details) {
+        function logAudit(action, regNumber, details) {
             auditLogs.unshift({
                 timestamp: getTimestamp(),
                 user: currentUser ? currentUser.username : 'system',
-                action,
-                aircraftReg,
-                details
+                action, regNumber, details
             });
             document.getElementById('audit-badge').textContent = auditLogs.length;
             renderAuditTable();
@@ -502,45 +426,34 @@
         document.getElementById('aircraft-form').addEventListener('submit', function(e) {
             e.preventDefault();
             const id = document.getElementById('record-id').value;
-            const downtime = isoToDDMMYYYY(document.getElementById('field-downtime').value);
-            const aircraftReg = document.getElementById('field-aircraft-reg').value.trim();
-            const airportCode = document.getElementById('field-airport-code').value.trim();
-            const maintReq = document.getElementById('field-maint-req').value.trim();
-            const vaecoResp = document.getElementById('field-vaeco-resp').value.trim();
-            const confirmed = document.getElementById('field-confirmed').value;
-            const entryDate = isoToDDMMYYYY(document.getElementById('field-entry-date').value);
+            const stopDate = document.getElementById('field-stop-date').value;
+            const regNumber = document.getElementById('field-reg-number').value.trim().toUpperCase();
+            const airport1 = document.getElementById('field-airport-1').value.trim().toUpperCase();
+            const airport2 = document.getElementById('field-airport-2').value.trim().toUpperCase();
+            const entryDate = document.getElementById('field-entry-date').value;
 
             if (id) {
                 const index = records.findIndex(r => r.id === id);
                 if (index !== -1) {
                     const old = records[index];
                     const changes = [];
-                    if (old.downtime !== downtime) changes.push(`Downtime: ${old.downtime} -> ${downtime}`);
-                    if (old.aircraftReg !== aircraftReg) changes.push(`Số hiệu: ${old.aircraftReg} -> ${aircraftReg}`);
-                    if (old.airportCode !== airportCode) changes.push(`Sân bay: ${old.airportCode} -> ${airportCode}`);
-                    if (old.maintReq !== maintReq) changes.push(`YC bảo dưỡng: "${old.maintReq}" -> "${maintReq}"`);
-                    if (old.vaecoResp !== vaecoResp) changes.push(`VAECO phản hồi: "${old.vaecoResp}" -> "${vaecoResp}"`);
-                    if (old.confirmed !== confirmed) changes.push(`Chốt: ${old.confirmed} -> ${confirmed}`);
+                    if (old.stopDate !== stopDate) changes.push(`Ngày dừng: ${old.stopDate} -> ${stopDate}`);
+                    if (old.regNumber !== regNumber) changes.push(`Số ĐK: ${old.regNumber} -> ${regNumber}`);
+                    if (old.airport1 !== airport1) changes.push(`SB1: ${old.airport1} -> ${airport1}`);
+                    if (old.airport2 !== airport2) changes.push(`SB2: ${old.airport2} -> ${airport2}`);
                     if (old.entryDate !== entryDate) changes.push(`Ngày nhập: ${old.entryDate} -> ${entryDate}`);
 
-                    records[index] = {
-                        ...old,
-                        downtime, aircraftReg, airportCode, maintReq, vaecoResp, confirmed, entryDate,
-                        updatedBy: currentUser.username,
-                        updatedAt: getTimestamp()
-                    };
-                    logAudit('CẬP NHẬT', aircraftReg, changes.length > 0 ? changes.join(' | ') : 'Lưu lại không thay đổi nội dung');
-                    showToast(`Đã cập nhật bản ghi ${aircraftReg}`);
+                    records[index] = { ...old, stopDate, regNumber, airport1, airport2, entryDate, updatedBy: currentUser.username, updatedAt: getTimestamp() };
+                    logAudit('CHỈNH SỬA', regNumber, changes.length > 0 ? changes.join('; ') : 'Lưu lại không đổi');
+                    showToast(`Đã cập nhật ${regNumber}`);
                 }
             } else {
                 records.unshift({
-                    id: 'REC-' + Date.now(),
-                    downtime, aircraftReg, airportCode, maintReq, vaecoResp, confirmed, entryDate,
-                    updatedBy: currentUser.username,
-                    updatedAt: getTimestamp()
+                    id: 'REC-' + Date.now(), stopDate, regNumber, airport1, airport2, entryDate,
+                    updatedBy: currentUser.username, updatedAt: getTimestamp()
                 });
-                logAudit('TẠO MỚI', aircraftReg, `Downtime: ${downtime} | Sân bay: ${airportCode} | Chốt: ${confirmed} | YC: ${maintReq}`);
-                showToast(`Đã thêm bản ghi ${aircraftReg}`);
+                logAudit('THÊM MỚI', regNumber, `Ngày dừng: ${stopDate} | SB1: ${airport1} | SB2: ${airport2 || 'Trống'} | Ngày nhập: ${entryDate}`);
+                showToast(`Đã thêm ${regNumber}`);
             }
 
             renderTable();
@@ -552,15 +465,13 @@
             const rec = records.find(r => r.id === id);
             if (!rec) return;
             document.getElementById('record-id').value = rec.id;
-            document.getElementById('field-downtime').value = ddmmyyyyToISO(rec.downtime);
-            document.getElementById('field-aircraft-reg').value = rec.aircraftReg;
-            document.getElementById('field-airport-code').value = rec.airportCode;
-            document.getElementById('field-maint-req').value = rec.maintReq;
-            document.getElementById('field-vaeco-resp').value = rec.vaecoResp;
-            document.getElementById('field-confirmed').value = rec.confirmed || 'No';
-            document.getElementById('field-entry-date').value = ddmmyyyyToISO(rec.entryDate);
+            document.getElementById('field-stop-date').value = rec.stopDate;
+            document.getElementById('field-reg-number').value = rec.regNumber;
+            document.getElementById('field-airport-1').value = rec.airport1;
+            document.getElementById('field-airport-2').value = rec.airport2;
+            document.getElementById('field-entry-date').value = rec.entryDate;
 
-            document.getElementById('form-title').innerHTML = `<span class="w-2 h-6 bg-amber-500 rounded-full"></span><span>Đang Cập Nhật: ${rec.aircraftReg}</span>`;
+            document.getElementById('form-title').innerHTML = `<span class="w-2 h-6 bg-amber-500 rounded-full"></span><span>Đang Sửa: ${rec.regNumber}</span>`;
             document.getElementById('btn-submit-text').textContent = 'Cập Nhật Lên Sheets';
             document.getElementById('btn-cancel-edit').classList.remove('hidden');
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -569,39 +480,35 @@
         function resetForm() {
             document.getElementById('aircraft-form').reset();
             document.getElementById('record-id').value = '';
-            document.getElementById('field-confirmed').value = 'No';
             document.getElementById('field-entry-date').value = getTodayISO();
-            document.getElementById('form-title').innerHTML = `<span class="w-2 h-6 bg-blue-600 rounded-full"></span><span>Nhập Bản Ghi Downtime Mới</span>`;
+            document.getElementById('form-title').innerHTML = `<span class="w-2 h-6 bg-blue-600 rounded-full"></span><span>Nhập Dữ Liệu Tàu Bay Dừng Mới</span>`;
             document.getElementById('btn-submit-text').textContent = 'Lưu Lên Google Sheets';
             document.getElementById('btn-cancel-edit').classList.add('hidden');
         }
 
-        let pendingDeleteAction = null;
-        function promptDeleteRecord(id) {
+        let pendingDeleteId = null;
+        function promptDelete(id) {
             const rec = records.find(r => r.id === id);
             if (!rec) return;
-            document.getElementById('confirm-modal-text').textContent = `Bạn có chắc chắn muốn xóa bản ghi của tàu bay "${rec.aircraftReg}" (Downtime: ${rec.downtime})?`;
-            pendingDeleteAction = () => {
-                const index = records.findIndex(r => r.id === id);
-                if (index !== -1) {
-                    const deleted = records[index];
-                    records.splice(index, 1);
-                    logAudit('XÓA', deleted.aircraftReg, `Đã xóa bản ghi Downtime ${deleted.downtime} tại sân bay ${deleted.airportCode}`);
-                    renderTable();
-                    syncToGoogleSheets();
-                    showToast(`Đã xóa bản ghi ${deleted.aircraftReg}`, 'info');
-                }
-            };
+            pendingDeleteId = id;
+            document.getElementById('confirm-modal-text').textContent = `Xóa dữ liệu tàu bay ${rec.regNumber} (ngày dừng ${rec.stopDate})?`;
             document.getElementById('confirm-modal').classList.remove('hidden');
         }
-
         function closeConfirmModal() {
-            pendingDeleteAction = null;
+            pendingDeleteId = null;
             document.getElementById('confirm-modal').classList.add('hidden');
         }
-
         document.getElementById('confirm-modal-yes').addEventListener('click', function() {
-            if (pendingDeleteAction) pendingDeleteAction();
+            if (!pendingDeleteId) return;
+            const index = records.findIndex(r => r.id === pendingDeleteId);
+            if (index !== -1) {
+                const deleted = records[index];
+                records.splice(index, 1);
+                logAudit('XÓA', deleted.regNumber, `Xóa bản ghi ngày dừng ${deleted.stopDate} tại ${deleted.airport1}`);
+                renderTable();
+                syncToGoogleSheets();
+                showToast(`Đã xóa ${deleted.regNumber}`, 'info');
+            }
             closeConfirmModal();
         });
 
@@ -609,19 +516,14 @@
             const tbody = document.getElementById('records-table-body');
             const emptyState = document.getElementById('empty-state');
             const keyword = document.getElementById('search-input').value.trim().toLowerCase();
-            const statusFilter = document.getElementById('filter-confirmed').value;
 
-            const filtered = records.filter(r => {
-                const matchKeyword =
-                    (r.aircraftReg && r.aircraftReg.toLowerCase().includes(keyword)) ||
-                    (r.airportCode && r.airportCode.toLowerCase().includes(keyword)) ||
-                    (r.maintReq && r.maintReq.toLowerCase().includes(keyword)) ||
-                    (r.vaecoResp && r.vaecoResp.toLowerCase().includes(keyword)) ||
-                    (r.downtime && r.downtime.toLowerCase().includes(keyword)) ||
-                    (r.updatedBy && r.updatedBy.toLowerCase().includes(keyword));
-                const matchStatus = (statusFilter === 'ALL') || (r.confirmed === statusFilter);
-                return matchKeyword && matchStatus;
-            });
+            const filtered = records.filter(r =>
+                r.regNumber.toLowerCase().includes(keyword) ||
+                r.airport1.toLowerCase().includes(keyword) ||
+                (r.airport2 && r.airport2.toLowerCase().includes(keyword)) ||
+                r.updatedBy.toLowerCase().includes(keyword) ||
+                r.stopDate.includes(keyword)
+            );
 
             tbody.innerHTML = '';
             if (filtered.length === 0) {
@@ -631,28 +533,21 @@
             emptyState.classList.add('hidden');
 
             filtered.forEach(rec => {
-                const isYes = rec.confirmed === 'Yes';
-                const badgeClass = isYes
-                    ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-                    : 'bg-amber-100 text-amber-700 border border-amber-200';
-
                 const tr = document.createElement('tr');
-                tr.className = 'hover:bg-slate-50 align-top';
+                tr.className = 'hover:bg-slate-50';
                 tr.innerHTML = `
-                    <td class="py-3.5 px-4 font-medium text-slate-900 whitespace-nowrap font-mono">${rec.downtime}</td>
-                    <td class="py-3.5 px-4 whitespace-nowrap"><span class="bg-blue-50 text-blue-700 border border-blue-200 font-bold px-2.5 py-1 rounded-md text-xs">${rec.aircraftReg}</span></td>
-                    <td class="py-3.5 px-4 font-semibold text-slate-700 whitespace-nowrap">${rec.airportCode}</td>
-                    <td class="py-3.5 px-4 text-slate-700 max-w-xs break-words">${rec.maintReq}</td>
-                    <td class="py-3.5 px-4 text-slate-600 max-w-xs break-words">${rec.vaecoResp || '<span class="text-slate-400 italic">Chưa phản hồi</span>'}</td>
-                    <td class="py-3.5 px-4 text-center whitespace-nowrap"><span class="${badgeClass} px-2.5 py-0.5 rounded-full text-xs font-bold">${rec.confirmed}</span></td>
-                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap font-mono">${rec.entryDate}</td>
+                    <td class="py-3.5 px-4 font-medium text-slate-900 whitespace-nowrap">${rec.stopDate}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap"><span class="bg-blue-50 text-blue-700 border border-blue-200 font-mono font-bold px-2.5 py-1 rounded-md text-xs">${rec.regNumber}</span></td>
+                    <td class="py-3.5 px-4 font-semibold text-slate-700 whitespace-nowrap">${rec.airport1}</td>
+                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">${rec.airport2 || '-'}</td>
+                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">${rec.entryDate}</td>
                     <td class="py-3.5 px-4 whitespace-nowrap">
                         <div class="text-xs font-semibold text-slate-700">${rec.updatedBy}</div>
                         <div class="text-[11px] text-slate-400">${rec.updatedAt}</div>
                     </td>
                     <td class="py-3.5 px-4 text-right whitespace-nowrap">
                         <button onclick="editRecord('${rec.id}')" class="text-amber-600 hover:bg-amber-50 px-2.5 py-1.5 rounded-lg font-medium text-xs mr-1">Sửa</button>
-                        <button onclick="promptDeleteRecord('${rec.id}')" class="text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg font-medium text-xs">Xóa</button>
+                        <button onclick="promptDelete('${rec.id}')" class="text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg font-medium text-xs">Xóa</button>
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -664,8 +559,8 @@
             tbody.innerHTML = '';
             auditLogs.forEach(log => {
                 let badge = 'bg-slate-100 text-slate-700';
-                if (log.action === 'TẠO MỚI') badge = 'bg-emerald-100 text-emerald-700';
-                if (log.action === 'CẬP NHẬT') badge = 'bg-amber-100 text-amber-700';
+                if (log.action === 'THÊM MỚI') badge = 'bg-emerald-100 text-emerald-700';
+                if (log.action === 'CHỈNH SỬA') badge = 'bg-amber-100 text-amber-700';
                 if (log.action === 'XÓA') badge = 'bg-red-100 text-red-700';
 
                 const tr = document.createElement('tr');
@@ -673,7 +568,7 @@
                     <td class="py-3 px-4 whitespace-nowrap text-slate-500 font-mono text-xs">${log.timestamp}</td>
                     <td class="py-3 px-4 whitespace-nowrap font-bold text-slate-800">${log.user}</td>
                     <td class="py-3 px-4 whitespace-nowrap"><span class="${badge} px-2 py-0.5 rounded text-xs font-bold">${log.action}</span></td>
-                    <td class="py-3 px-4 whitespace-nowrap font-semibold text-blue-600">${log.aircraftReg}</td>
+                    <td class="py-3 px-4 whitespace-nowrap font-mono font-semibold text-blue-600">${log.regNumber}</td>
                     <td class="py-3 px-4 text-slate-600">${log.details}</td>
                 `;
                 tbody.appendChild(tr);
@@ -682,37 +577,14 @@
 
         function exportToCSV() {
             if (records.length === 0) return showToast('Không có dữ liệu để xuất!', 'error');
-            const headers = [
-                'ID',
-                'Downtime',
-                'Ten_So_Hieu_May_Bay',
-                'Ma_San_Bay',
-                'Yeu_Cau_Bao_Duong',
-                'VAECO_Phan_Hoi',
-                'Chot',
-                'Ngay_Nhap_Lieu',
-                'User_Cap_Nhat',
-                'Thoi_Gian_Cap_Nhat'
-            ];
-            const escapeCSV = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
-            const rows = records.map(r => [
-                escapeCSV(r.id),
-                escapeCSV(r.downtime),
-                escapeCSV(r.aircraftReg),
-                escapeCSV(r.airportCode),
-                escapeCSV(r.maintReq),
-                escapeCSV(r.vaecoResp),
-                escapeCSV(r.confirmed),
-                escapeCSV(r.entryDate),
-                escapeCSV(r.updatedBy),
-                escapeCSV(r.updatedAt)
-            ]);
+            const headers = ['ID', 'Ngay_May_Bay_Dung', 'So_Dang_Ky_Tau_Bay', 'San_Bay_1', 'San_Bay_2', 'Ngay_Nhap_Lieu', 'Nguoi_Cap_Nhat', 'Thoi_Gian_Cap_Nhat'];
+            const rows = records.map(r => [r.id, r.stopDate, r.regNumber, `"${r.airport1}"`, `"${r.airport2}"`, r.entryDate, r.updatedBy, `"${r.updatedAt}"`]);
             const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `VPA_VAECO_Check_Downtime_${getTodayISO()}.csv`);
+            link.setAttribute('download', `Du_Lieu_Tau_Bay_${getTodayISO()}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -720,21 +592,14 @@
 
         function exportAuditCSV() {
             if (auditLogs.length === 0) return showToast('Chưa có nhật ký!', 'error');
-            const headers = ['Thoi_Gian', 'User', 'Hanh_Dong', 'So_Hieu_May_Bay', 'Chi_Tiet'];
-            const escapeCSV = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
-            const rows = auditLogs.map(l => [
-                escapeCSV(l.timestamp),
-                escapeCSV(l.user),
-                escapeCSV(l.action),
-                escapeCSV(l.aircraftReg),
-                escapeCSV(l.details)
-            ]);
+            const headers = ['Thoi_Gian', 'Tai_Khoan', 'Hanh_Dong', 'So_Dang_Ky', 'Chi_Tiet'];
+            const rows = auditLogs.map(l => [`"${l.timestamp}"`, l.user, l.action, l.regNumber, `"${l.details.replace(/"/g, '""')}"`]);
             const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.setAttribute('download', `Tracking_Log_${getTodayISO()}.csv`);
+            link.setAttribute('download', `Nhat_Ky_Tracking_${getTodayISO()}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
@@ -742,13 +607,9 @@
 
         document.getElementById('create-user-form').addEventListener('submit', function(e) {
             e.preventDefault();
-            if (!currentUser || currentUser.role !== 'ADMIN') {
-                return showToast('Bạn không có quyền thực hiện thao tác này!', 'error');
-            }
             const username = document.getElementById('new-username').value.trim();
             const password = document.getElementById('new-password').value.trim();
             const fullname = document.getElementById('new-fullname').value.trim();
-
             if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
                 return showToast('Tên đăng nhập đã tồn tại!', 'error');
             }
@@ -756,21 +617,15 @@
             renderUsersTable();
             syncToGoogleSheets();
             this.reset();
-            showToast(`Đã cấp tài khoản User: ${username}`);
+            showToast(`Đã cấp tài khoản ${username}`);
         });
 
-        function promptDeleteUser(username) {
-            if (!currentUser || currentUser.role !== 'ADMIN') return;
-            if (username === 'admin') return showToast('Không thể xóa tài khoản Admin gốc!', 'error');
-
-            document.getElementById('confirm-modal-text').textContent = `Xóa tài khoản người dùng "${username}" khỏi hệ thống?`;
-            pendingDeleteAction = () => {
-                users = users.filter(u => u.username !== username);
-                renderUsersTable();
-                syncToGoogleSheets();
-                showToast(`Đã xóa User ${username}`, 'info');
-            };
-            document.getElementById('confirm-modal').classList.remove('hidden');
+        function deleteUser(username) {
+            if (username === 'admin') return;
+            users = users.filter(u => u.username !== username);
+            renderUsersTable();
+            syncToGoogleSheets();
+            showToast(`Đã xóa tài khoản ${username}`, 'info');
         }
 
         function renderUsersTable() {
@@ -782,9 +637,9 @@
                     <td class="py-3 px-4 font-bold text-slate-800">${u.username}</td>
                     <td class="py-3 px-4 font-mono text-slate-600">${u.password}</td>
                     <td class="py-3 px-4 text-slate-700">${u.fullname}</td>
-                    <td class="py-3 px-4"><span class="${u.role === 'ADMIN' ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-700'} px-2 py-0.5 rounded text-xs font-semibold">${u.role}</span></td>
+                    <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs font-semibold">${u.role}</span></td>
                     <td class="py-3 px-4 text-right">
-                        ${u.role !== 'ADMIN' ? `<button onclick="promptDeleteUser('${u.username}')" class="text-red-600 hover:underline text-xs font-medium">Xóa User</button>` : '<span class="text-xs text-slate-400">Admin gốc</span>'}
+                        ${u.username !== 'admin' ? `<button onclick="deleteUser('${u.username}')" class="text-red-600 hover:underline text-xs font-medium">Xóa</button>` : '<span class="text-xs text-slate-400">Mặc định</span>'}
                     </td>
                 `;
                 tbody.appendChild(tr);
@@ -792,9 +647,6 @@
         }
 
         function switchTab(tabName) {
-            if (tabName === 'users' && (!currentUser || currentUser.role !== 'ADMIN')) {
-                return showToast('Chỉ Admin mới có quyền truy cập mục này!', 'error');
-            }
             ['data', 'audit', 'users'].forEach(t => {
                 document.getElementById(`tab-${t}`).classList.add('hidden');
                 const btn = document.getElementById(`tab-btn-${t}`);

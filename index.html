@@ -1,0 +1,660 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Quản Lý Dữ Liệu Tàu Bay Dừng</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .tab-active {
+            border-bottom: 3px solid #2563eb;
+            color: #2563eb;
+            font-weight: 600;
+        }
+        input, select, textarea { font-size: 16px !important; }
+        @media (min-width: 768px) {
+            input, select, textarea { font-size: 14px !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 min-h-screen flex flex-col">
+
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- MÀN HÌNH ĐĂNG NHẬP -->
+    <div id="login-screen" class="flex-grow flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 sm:p-8 border border-slate-200">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-blue-100 text-blue-600 mb-3">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-bold text-slate-900">Aviation Ops Log</h1>
+                <p class="text-sm text-slate-500 mt-1">Hệ thống theo dõi tàu bay dừng (Cloud Sync)</p>
+                <div id="loading-badge" class="mt-2 inline-flex items-center gap-1.5 text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full border border-slate-200">
+                    <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span>Sẵn sàng đăng nhập</span>
+                </div>
+            </div>
+
+            <form id="login-form" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Tên đăng nhập (User)</label>
+                    <input type="text" id="login-username" required placeholder="Nhập tên đăng nhập..."
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">Mật khẩu (Password)</label>
+                    <input type="password" id="login-password" required placeholder="Nhập mật khẩu..."
+                        class="w-full px-4 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                </div>
+                <button type="submit"
+                    class="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-semibold py-3 rounded-xl shadow-md transition">
+                    Đăng Nhập Hệ Thống
+                </button>
+            </form>
+
+            <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-slate-500">
+                <p class="font-semibold text-slate-600 mb-1">Tài khoản mặc định:</p>
+                <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                    <div><span class="font-medium text-slate-800">Admin:</span> admin / 123456</div>
+                    <div><span class="font-medium text-slate-800">User 1:</span> tech01 / 123456</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MÀN HÌNH ỨNG DỤNG CHÍNH -->
+    <div id="app-screen" class="hidden flex-col min-h-screen">
+        <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+            <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="bg-blue-600 p-1.5 rounded-lg">
+                        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base sm:text-lg leading-tight">Quản Lý Tàu Bay Dừng</h1>
+                        <div class="flex items-center gap-1.5 text-xs text-slate-300">
+                            <span id="cloud-status-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                            <span id="cloud-status-text">Google Cloud: Đã kết nối</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3">
+                    <div class="text-right hidden sm:block">
+                        <div id="current-user-name" class="text-sm font-semibold text-white">User</div>
+                        <div id="current-user-role" class="text-xs text-blue-300">Role</div>
+                    </div>
+                    <button id="btn-logout" class="bg-slate-800 hover:bg-red-600 text-slate-200 hover:text-white px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition border border-slate-700">
+                        Đăng xuất
+                    </button>
+                </div>
+            </div>
+
+            <nav class="bg-white text-slate-600 border-b border-slate-200">
+                <div class="max-w-7xl mx-auto px-2 sm:px-4 flex overflow-x-auto">
+                    <button onclick="switchTab('data')" id="tab-btn-data" class="tab-active px-4 py-3 text-sm whitespace-nowrap transition">
+                        Dữ Liệu Tàu Bay
+                    </button>
+                    <button onclick="switchTab('audit')" id="tab-btn-audit" class="px-4 py-3 text-sm whitespace-nowrap flex items-center gap-1.5 transition hover:text-slate-900">
+                        <span>Lịch Sử Tracking</span>
+                        <span id="audit-badge" class="bg-slate-200 text-slate-700 text-xs px-1.5 py-0.5 rounded-full">0</span>
+                    </button>
+                    <button onclick="switchTab('users')" id="tab-btn-users" class="hidden px-4 py-3 text-sm whitespace-nowrap transition hover:text-slate-900">
+                        Cấp Tài Khoản
+                    </button>
+                </div>
+            </nav>
+        </header>
+
+        <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-6">
+            <!-- TAB 1: DỮ LIỆU TÀU BAY -->
+            <div id="tab-data" class="space-y-6">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 id="form-title" class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <span class="w-2 h-6 bg-blue-600 rounded-full"></span>
+                            <span>Nhập Dữ Liệu Tàu Bay Dừng Mới</span>
+                        </h2>
+                        <button type="button" id="btn-cancel-edit" onclick="resetForm()" class="hidden text-xs bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg font-medium">
+                            Hủy sửa
+                        </button>
+                    </div>
+
+                    <form id="aircraft-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                        <input type="hidden" id="record-id">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">1. Ngày máy bay dừng *</label>
+                            <input type="date" id="field-stop-date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">2. Số đăng ký tàu bay *</label>
+                            <input type="text" id="field-reg-number" required placeholder="VD: VN-A868" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none uppercase font-mono">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">3. Sân bay 1 *</label>
+                            <input type="text" id="field-airport-1" required placeholder="VD: HAN / VVNB" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none uppercase">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">4. Sân bay 2</label>
+                            <input type="text" id="field-airport-2" placeholder="VD: SGN / VVTS" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none uppercase">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 uppercase mb-1">5. Ngày nhập liệu *</label>
+                            <input type="date" id="field-entry-date" required class="w-full px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 focus:ring-2 focus:ring-blue-500 outline-none">
+                        </div>
+
+                        <div class="sm:col-span-2 lg:col-span-5 flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+                            <span class="text-xs text-slate-500">User thao tác: <strong id="form-user-indicator" class="text-blue-600"></strong></span>
+                            <button type="submit" class="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-semibold px-6 py-2.5 rounded-lg shadow-sm transition">
+                                <span id="btn-submit-text">Lưu Lên Google Sheets</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Thanh tìm kiếm & CSV -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+                    <input type="text" id="search-input" onkeyup="renderTable()" placeholder="Tìm theo số đăng ký, sân bay, người nhập..."
+                        class="flex-grow max-w-md px-3.5 py-2 rounded-lg border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 outline-none">
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="fetchFromGoogleSheets(true)" class="flex-1 sm:flex-none bg-slate-100 hover:bg-slate-200 text-slate-700 px-3.5 py-2 rounded-lg text-sm font-medium border border-slate-300">
+                            Tải lại dữ liệu
+                        </button>
+                        <button onclick="exportToCSV()" class="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm">
+                            Xuất File CSV
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Bảng Dữ Liệu -->
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                                    <th class="py-3.5 px-4">Ngày Tàu Bay Dừng</th>
+                                    <th class="py-3.5 px-4">Số Đăng Ký</th>
+                                    <th class="py-3.5 px-4">Sân Bay 1</th>
+                                    <th class="py-3.5 px-4">Sân Bay 2</th>
+                                    <th class="py-3.5 px-4">Ngày Nhập Liệu</th>
+                                    <th class="py-3.5 px-4">Cập Nhật Cuối</th>
+                                    <th class="py-3.5 px-4 text-right">Thao Tác</th>
+                                </tr>
+                            </thead>
+                            <tbody id="records-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+                        </table>
+                    </div>
+                    <div id="empty-state" class="hidden p-8 text-center text-slate-500">
+                        Chưa có dữ liệu tàu bay dừng nào.
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: LỊCH SỬ TRACKING -->
+            <div id="tab-audit" class="hidden space-y-4">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800">Nhật Ký Theo Dõi Thay Đổi (User Tracking)</h2>
+                            <p class="text-xs text-slate-500">Ghi nhận tự động mọi thao tác Thêm, Sửa, Xóa kèm tài khoản thực hiện.</p>
+                        </div>
+                        <button onclick="exportAuditCSV()" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-2 rounded-lg text-xs font-medium self-start sm:self-auto">
+                            Tải Nhật Ký (CSV)
+                        </button>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                                    <th class="py-3 px-4">Thời Gian</th>
+                                    <th class="py-3 px-4">Tài Khoản</th>
+                                    <th class="py-3 px-4">Hành Động</th>
+                                    <th class="py-3 px-4">Số Đăng Ký</th>
+                                    <th class="py-3 px-4">Chi Tiết Thay Đổi</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-table-body" class="divide-y divide-slate-200 text-xs sm:text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: QUẢN LÝ CẤP TÀI KHOẢN (ADMIN) -->
+            <div id="tab-users" class="hidden space-y-6">
+                <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-4 sm:p-6">
+                    <h2 class="text-lg font-bold text-slate-800 mb-4">Cấp User / Password Mới</h2>
+                    <form id="create-user-form" class="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-6">
+                        <input type="text" id="new-username" required placeholder="Tên đăng nhập" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <input type="text" id="new-password" required placeholder="Mật khẩu" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <input type="text" id="new-fullname" required placeholder="Họ tên nhân viên" class="px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                        <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2 px-4 rounded-lg text-sm">
+                            + Cấp Tài Khoản
+                        </button>
+                    </form>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead>
+                                <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+                                    <th class="py-3 px-4">User</th>
+                                    <th class="py-3 px-4">Password</th>
+                                    <th class="py-3 px-4">Họ Tên</th>
+                                    <th class="py-3 px-4">Vai Trò</th>
+                                    <th class="py-3 px-4 text-right">Xóa</th>
+                                </tr>
+                            </thead>
+                            <tbody id="users-table-body" class="divide-y divide-slate-200 text-sm"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal xác nhận xóa -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl">
+            <h3 class="text-lg font-bold text-slate-900 mb-2">Xác nhận xóa dữ liệu</h3>
+            <p id="confirm-modal-text" class="text-sm text-slate-600 mb-5"></p>
+            <div class="flex justify-end gap-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-100 text-slate-700">Hủy</button>
+                <button id="confirm-modal-yes" class="px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white">Xóa Dữ Liệu</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =========================================================================
+        // DÁN LINK WEB APP URL (ĐUÔI /exec) CỦA GOOGLE APPS SCRIPT VÀO GIỮA 2 DẤU NHÁY DƯỚI ĐÂY:
+        const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxzy5-KhZ5BuHXJPIkzEjKOfZy6Yh5cDIFF6rLXCknUy6ruIqBY0iVW-AodbPb_Tcn8/exec";
+        // =========================================================================
+
+        let users = [
+            { username: 'admin', password: '123456', fullname: 'Quản Trị Viên', role: 'ADMIN' },
+            { username: 'tech01', password: '123456', fullname: 'Kỹ Thuật Viên 01', role: 'USER' }
+        ];
+        let records = [];
+        let auditLogs = [];
+        let currentUser = null;
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = { success: 'bg-emerald-600 text-white', error: 'bg-red-600 text-white', info: 'bg-slate-800 text-white' };
+            toast.className = `${colors[type]} px-4 py-3 rounded-xl shadow-lg text-sm font-medium transition-all duration-300`;
+            toast.textContent = message;
+            container.appendChild(toast);
+            setTimeout(() => toast.remove(), 3000);
+        }
+
+        function getTodayISO() { return new Date().toISOString().split('T')[0]; }
+        function getTimestamp() { return new Date().toLocaleString('vi-VN', { hour12: false }); }
+
+        // Tải dữ liệu từ Google Sheets API (doGet)
+        async function fetchFromGoogleSheets(manual = false) {
+            if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("DAN_LINK")) return;
+
+            const dot = document.getElementById('cloud-status-dot');
+            const text = document.getElementById('cloud-status-text');
+            const badge = document.getElementById('loading-badge');
+            if (dot) dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+            if (text) text.textContent = 'Đang đồng bộ...';
+
+            try {
+                const response = await fetch(GOOGLE_SCRIPT_URL);
+                const data = await response.json();
+                if (data.status === 'success') {
+                    records = data.records || [];
+                    auditLogs = data.auditLogs || [];
+                    if (data.users && data.users.length > 0) users = data.users;
+
+                    if (badge) {
+                        badge.className = 'mt-2 inline-flex items-center gap-1.5 text-xs bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full border border-emerald-200';
+                        badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Đã đồng bộ Google Sheets</span>';
+                    }
+                    if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                    if (text) text.textContent = 'Google Cloud: Trực tuyến';
+
+                    if (currentUser) {
+                        renderTable();
+                        renderAuditTable();
+                        renderUsersTable();
+                        document.getElementById('audit-badge').textContent = auditLogs.length;
+                    }
+                    if (manual) showToast('Đã tải dữ liệu mới nhất từ Google Sheets!');
+                }
+            } catch (err) {
+                if (dot) dot.className = 'w-2 h-2 rounded-full bg-red-400';
+                if (text) text.textContent = 'Lỗi kết nối Cloud';
+                if (manual) showToast('Không thể kết nối Google Sheets!', 'error');
+            }
+        }
+
+        // Gửi dữ liệu lên Google Sheets API (doPost)
+        async function syncToGoogleSheets() {
+            if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("DAN_LINK")) {
+                return showToast('Chưa gắn link Google Apps Script trong mã!', 'error');
+            }
+
+            const dot = document.getElementById('cloud-status-dot');
+            const text = document.getElementById('cloud-status-text');
+            dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+            text.textContent = 'Đang lưu lên Sheets...';
+
+            try {
+                await fetch(GOOGLE_SCRIPT_URL, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ records, auditLogs, users })
+                });
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                text.textContent = 'Google Cloud: Đã lưu xong';
+            } catch (err) {
+                dot.className = 'w-2 h-2 rounded-full bg-red-400';
+                text.textContent = 'Lỗi đồng bộ!';
+                showToast('Lỗi gửi dữ liệu lên Google Sheets!', 'error');
+            }
+        }
+
+        window.onload = function() {
+            fetchFromGoogleSheets(false);
+        };
+
+        document.getElementById('login-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const uInput = document.getElementById('login-username').value.trim();
+            const pInput = document.getElementById('login-password').value.trim();
+
+            const found = users.find(u => u.username.toLowerCase() === uInput.toLowerCase() && u.password === pInput);
+            if (found) {
+                currentUser = found;
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('app-screen').classList.remove('hidden');
+                document.getElementById('app-screen').classList.add('flex');
+
+                document.getElementById('current-user-name').textContent = `${found.fullname} (${found.username})`;
+                document.getElementById('current-user-role').textContent = found.role;
+                document.getElementById('form-user-indicator').textContent = found.username;
+                document.getElementById('field-entry-date').value = getTodayISO();
+
+                if (found.role === 'ADMIN') {
+                    document.getElementById('tab-btn-users').classList.remove('hidden');
+                } else {
+                    document.getElementById('tab-btn-users').classList.add('hidden');
+                }
+
+                renderTable();
+                renderAuditTable();
+                renderUsersTable();
+                document.getElementById('audit-badge').textContent = auditLogs.length;
+                showToast(`Xin chào, ${found.fullname}!`);
+            } else {
+                showToast('Sai tên đăng nhập hoặc mật khẩu!', 'error');
+            }
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', function() {
+            currentUser = null;
+            document.getElementById('app-screen').classList.add('hidden');
+            document.getElementById('app-screen').classList.remove('flex');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('login-password').value = '';
+        });
+
+        function logAudit(action, regNumber, details) {
+            auditLogs.unshift({
+                timestamp: getTimestamp(),
+                user: currentUser ? currentUser.username : 'system',
+                action, regNumber, details
+            });
+            document.getElementById('audit-badge').textContent = auditLogs.length;
+            renderAuditTable();
+        }
+
+        document.getElementById('aircraft-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('record-id').value;
+            const stopDate = document.getElementById('field-stop-date').value;
+            const regNumber = document.getElementById('field-reg-number').value.trim().toUpperCase();
+            const airport1 = document.getElementById('field-airport-1').value.trim().toUpperCase();
+            const airport2 = document.getElementById('field-airport-2').value.trim().toUpperCase();
+            const entryDate = document.getElementById('field-entry-date').value;
+
+            if (id) {
+                const index = records.findIndex(r => r.id === id);
+                if (index !== -1) {
+                    const old = records[index];
+                    const changes = [];
+                    if (old.stopDate !== stopDate) changes.push(`Ngày dừng: ${old.stopDate} -> ${stopDate}`);
+                    if (old.regNumber !== regNumber) changes.push(`Số ĐK: ${old.regNumber} -> ${regNumber}`);
+                    if (old.airport1 !== airport1) changes.push(`SB1: ${old.airport1} -> ${airport1}`);
+                    if (old.airport2 !== airport2) changes.push(`SB2: ${old.airport2} -> ${airport2}`);
+                    if (old.entryDate !== entryDate) changes.push(`Ngày nhập: ${old.entryDate} -> ${entryDate}`);
+
+                    records[index] = { ...old, stopDate, regNumber, airport1, airport2, entryDate, updatedBy: currentUser.username, updatedAt: getTimestamp() };
+                    logAudit('CHỈNH SỬA', regNumber, changes.length > 0 ? changes.join('; ') : 'Lưu lại không đổi');
+                    showToast(`Đã cập nhật ${regNumber}`);
+                }
+            } else {
+                records.unshift({
+                    id: 'REC-' + Date.now(), stopDate, regNumber, airport1, airport2, entryDate,
+                    updatedBy: currentUser.username, updatedAt: getTimestamp()
+                });
+                logAudit('THÊM MỚI', regNumber, `Ngày dừng: ${stopDate} | SB1: ${airport1} | SB2: ${airport2 || 'Trống'} | Ngày nhập: ${entryDate}`);
+                showToast(`Đã thêm ${regNumber}`);
+            }
+
+            renderTable();
+            resetForm();
+            syncToGoogleSheets();
+        });
+
+        function editRecord(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            document.getElementById('record-id').value = rec.id;
+            document.getElementById('field-stop-date').value = rec.stopDate;
+            document.getElementById('field-reg-number').value = rec.regNumber;
+            document.getElementById('field-airport-1').value = rec.airport1;
+            document.getElementById('field-airport-2').value = rec.airport2;
+            document.getElementById('field-entry-date').value = rec.entryDate;
+
+            document.getElementById('form-title').innerHTML = `<span class="w-2 h-6 bg-amber-500 rounded-full"></span><span>Đang Sửa: ${rec.regNumber}</span>`;
+            document.getElementById('btn-submit-text').textContent = 'Cập Nhật Lên Sheets';
+            document.getElementById('btn-cancel-edit').classList.remove('hidden');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('aircraft-form').reset();
+            document.getElementById('record-id').value = '';
+            document.getElementById('field-entry-date').value = getTodayISO();
+            document.getElementById('form-title').innerHTML = `<span class="w-2 h-6 bg-blue-600 rounded-full"></span><span>Nhập Dữ Liệu Tàu Bay Dừng Mới</span>`;
+            document.getElementById('btn-submit-text').textContent = 'Lưu Lên Google Sheets';
+            document.getElementById('btn-cancel-edit').classList.add('hidden');
+        }
+
+        let pendingDeleteId = null;
+        function promptDelete(id) {
+            const rec = records.find(r => r.id === id);
+            if (!rec) return;
+            pendingDeleteId = id;
+            document.getElementById('confirm-modal-text').textContent = `Xóa dữ liệu tàu bay ${rec.regNumber} (ngày dừng ${rec.stopDate})?`;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        function closeConfirmModal() {
+            pendingDeleteId = null;
+            document.getElementById('confirm-modal').classList.add('hidden');
+        }
+        document.getElementById('confirm-modal-yes').addEventListener('click', function() {
+            if (!pendingDeleteId) return;
+            const index = records.findIndex(r => r.id === pendingDeleteId);
+            if (index !== -1) {
+                const deleted = records[index];
+                records.splice(index, 1);
+                logAudit('XÓA', deleted.regNumber, `Xóa bản ghi ngày dừng ${deleted.stopDate} tại ${deleted.airport1}`);
+                renderTable();
+                syncToGoogleSheets();
+                showToast(`Đã xóa ${deleted.regNumber}`, 'info');
+            }
+            closeConfirmModal();
+        });
+
+        function renderTable() {
+            const tbody = document.getElementById('records-table-body');
+            const emptyState = document.getElementById('empty-state');
+            const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+
+            const filtered = records.filter(r =>
+                r.regNumber.toLowerCase().includes(keyword) ||
+                r.airport1.toLowerCase().includes(keyword) ||
+                (r.airport2 && r.airport2.toLowerCase().includes(keyword)) ||
+                r.updatedBy.toLowerCase().includes(keyword) ||
+                r.stopDate.includes(keyword)
+            );
+
+            tbody.innerHTML = '';
+            if (filtered.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            filtered.forEach(rec => {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-slate-50';
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 font-medium text-slate-900 whitespace-nowrap">${rec.stopDate}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap"><span class="bg-blue-50 text-blue-700 border border-blue-200 font-mono font-bold px-2.5 py-1 rounded-md text-xs">${rec.regNumber}</span></td>
+                    <td class="py-3.5 px-4 font-semibold text-slate-700 whitespace-nowrap">${rec.airport1}</td>
+                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">${rec.airport2 || '-'}</td>
+                    <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">${rec.entryDate}</td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                        <div class="text-xs font-semibold text-slate-700">${rec.updatedBy}</div>
+                        <div class="text-[11px] text-slate-400">${rec.updatedAt}</div>
+                    </td>
+                    <td class="py-3.5 px-4 text-right whitespace-nowrap">
+                        <button onclick="editRecord('${rec.id}')" class="text-amber-600 hover:bg-amber-50 px-2.5 py-1.5 rounded-lg font-medium text-xs mr-1">Sửa</button>
+                        <button onclick="promptDelete('${rec.id}')" class="text-red-600 hover:bg-red-50 px-2.5 py-1.5 rounded-lg font-medium text-xs">Xóa</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function renderAuditTable() {
+            const tbody = document.getElementById('audit-table-body');
+            tbody.innerHTML = '';
+            auditLogs.forEach(log => {
+                let badge = 'bg-slate-100 text-slate-700';
+                if (log.action === 'THÊM MỚI') badge = 'bg-emerald-100 text-emerald-700';
+                if (log.action === 'CHỈNH SỬA') badge = 'bg-amber-100 text-amber-700';
+                if (log.action === 'XÓA') badge = 'bg-red-100 text-red-700';
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-3 px-4 whitespace-nowrap text-slate-500 font-mono text-xs">${log.timestamp}</td>
+                    <td class="py-3 px-4 whitespace-nowrap font-bold text-slate-800">${log.user}</td>
+                    <td class="py-3 px-4 whitespace-nowrap"><span class="${badge} px-2 py-0.5 rounded text-xs font-bold">${log.action}</span></td>
+                    <td class="py-3 px-4 whitespace-nowrap font-mono font-semibold text-blue-600">${log.regNumber}</td>
+                    <td class="py-3 px-4 text-slate-600">${log.details}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function exportToCSV() {
+            if (records.length === 0) return showToast('Không có dữ liệu để xuất!', 'error');
+            const headers = ['ID', 'Ngay_May_Bay_Dung', 'So_Dang_Ky_Tau_Bay', 'San_Bay_1', 'San_Bay_2', 'Ngay_Nhap_Lieu', 'Nguoi_Cap_Nhat', 'Thoi_Gian_Cap_Nhat'];
+            const rows = records.map(r => [r.id, r.stopDate, r.regNumber, `"${r.airport1}"`, `"${r.airport2}"`, r.entryDate, r.updatedBy, `"${r.updatedAt}"`]);
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `Du_Lieu_Tau_Bay_${getTodayISO()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        function exportAuditCSV() {
+            if (auditLogs.length === 0) return showToast('Chưa có nhật ký!', 'error');
+            const headers = ['Thoi_Gian', 'Tai_Khoan', 'Hanh_Dong', 'So_Dang_Ky', 'Chi_Tiet'];
+            const rows = auditLogs.map(l => [`"${l.timestamp}"`, l.user, l.action, l.regNumber, `"${l.details.replace(/"/g, '""')}"`]);
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(e => e.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', `Nhat_Ky_Tracking_${getTodayISO()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        document.getElementById('create-user-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const username = document.getElementById('new-username').value.trim();
+            const password = document.getElementById('new-password').value.trim();
+            const fullname = document.getElementById('new-fullname').value.trim();
+            if (users.some(u => u.username.toLowerCase() === username.toLowerCase())) {
+                return showToast('Tên đăng nhập đã tồn tại!', 'error');
+            }
+            users.push({ username, password, fullname, role: 'USER' });
+            renderUsersTable();
+            syncToGoogleSheets();
+            this.reset();
+            showToast(`Đã cấp tài khoản ${username}`);
+        });
+
+        function deleteUser(username) {
+            if (username === 'admin') return;
+            users = users.filter(u => u.username !== username);
+            renderUsersTable();
+            syncToGoogleSheets();
+            showToast(`Đã xóa tài khoản ${username}`, 'info');
+        }
+
+        function renderUsersTable() {
+            const tbody = document.getElementById('users-table-body');
+            tbody.innerHTML = '';
+            users.forEach(u => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td class="py-3 px-4 font-bold text-slate-800">${u.username}</td>
+                    <td class="py-3 px-4 font-mono text-slate-600">${u.password}</td>
+                    <td class="py-3 px-4 text-slate-700">${u.fullname}</td>
+                    <td class="py-3 px-4"><span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs font-semibold">${u.role}</span></td>
+                    <td class="py-3 px-4 text-right">
+                        ${u.username !== 'admin' ? `<button onclick="deleteUser('${u.username}')" class="text-red-600 hover:underline text-xs font-medium">Xóa</button>` : '<span class="text-xs text-slate-400">Mặc định</span>'}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function switchTab(tabName) {
+            ['data', 'audit', 'users'].forEach(t => {
+                document.getElementById(`tab-${t}`).classList.add('hidden');
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (btn) btn.classList.remove('tab-active');
+            });
+            document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+            document.getElementById(`tab-btn-${tabName}`).classList.add('tab-active');
+        }
+    </script>
+</body>
+</html>
